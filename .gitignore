@@ -1,0 +1,6 @@
+node_modules/
+.env
+dist/
+.turbo/
+.DS_Store
+.env
