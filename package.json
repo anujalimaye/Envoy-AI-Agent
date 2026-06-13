@@ -1,6 +1,7 @@
 {
   "name": "envoy",
   "version": "0.0.0",
+  "description": "An AI assistant you talk to entirely over email. Claude + Composio + BullMQ.",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@9.15.9",

@@ -1,7 +1,126 @@
 # Envoy
 
-An email-driven AI agent platform — see [docs/SPEC.md](docs/SPEC.md) for the
-full design and [docs/PROGRESS.md](docs/PROGRESS.md) for what's been built.
+> **An AI assistant you talk to entirely over email.** Send a message to the
+> agent's Gmail address; it reads the request, uses real tools (Google
+> Calendar, Gmail) to take real action, and replies in the same thread.
+> Claude + Composio + BullMQ + Postgres.
+
+See [docs/SPEC.md](docs/SPEC.md) for the design and
+[docs/PROGRESS.md](docs/PROGRESS.md) for the milestone-by-milestone build log,
+written in plain English. Engineering decisions and gotchas live in
+[docs/LEARNINGS.md](docs/LEARNINGS.md).
+
+> _Demo GIF coming soon — a single email round-trip from user → agent → threaded reply._
+
+## What this demonstrates
+
+A working end-to-end agent platform built from scratch — not a tutorial fork.
+A real email arrives, gets validated against an HMAC-signed webhook, gets
+queued, gets reasoned about by a real LLM (Claude Sonnet 4.5) that calls real
+third-party APIs (Google Calendar, Gmail), and a threaded reply lands back in
+the user's inbox. ~70 unit tests, strict TypeScript with no `any`, Zod at
+every external boundary, and a full audit trail of every model decision
+persisted in Postgres.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph External
+    U[User's Gmail]
+    GT[Composio Gmail<br/>Trigger]
+  end
+  subgraph Envoy["Envoy (this repo)"]
+    A["Fastify API<br/><i>POST /webhooks/gmail</i>"]
+    Q[("BullMQ Queue<br/>Redis")]
+    W["Worker<br/>Claude tool-use loop"]
+    DB[("Postgres<br/>users · agents · threads<br/>messages · runs · run_steps")]
+  end
+  subgraph Tools["Tools (via Composio)"]
+    GC[Google Calendar]
+    GM[Gmail Send]
+  end
+  U -->|new email| GT
+  GT -->|signed webhook| A
+  A -->|validate + enqueue| Q
+  A --> DB
+  Q --> W
+  W -->|tool calls| GC
+  W -->|threaded reply| GM
+  GM --> U
+  W --> DB
+```
+
+## One email round-trip
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant U as User
+  participant C as Composio
+  participant API as Envoy API
+  participant Q as BullMQ
+  participant W as Worker
+  participant Cal as Google Calendar
+  U->>C: sends email to agent
+  C->>API: POST /webhooks/gmail (HMAC-signed)
+  API->>API: verifyWebhook signature
+  API->>API: mail-loop guards (sender, addressed-to-agent)
+  API->>API: persist run + message rows
+  API->>Q: enqueue agent-run job
+  API-->>C: 200 OK (<200ms)
+  Q->>W: dispatch
+  W->>W: CAS: status queued → running
+  W->>Cal: list events
+  Cal-->>W: events
+  W->>Cal: create event
+  Cal-->>W: event_id
+  W->>C: GMAIL_REPLY_TO_THREAD
+  C->>U: threaded reply
+  W->>W: mark run succeeded
+```
+
+## Status
+
+| Milestone | Status | What it adds |
+|---|---|---|
+| M0 | ✅ Done | Single-file agent loop with mock tools (CLI demo) |
+| M1a | ✅ Done | Monorepo, Postgres + Drizzle, Fastify webhook, threaded echo replies |
+| M2 | ✅ Done | Real Claude tool-use loop in the webhook, full `run_steps` audit trail |
+| M3 | ✅ Done | Real Google Calendar via Composio |
+| M3.5 | ✅ Done | BullMQ + Redis async queue between API and worker |
+| M1b | ✅ Done | Real Gmail inbound (trigger) + outbound (`GMAIL_REPLY_TO_THREAD`) |
+| **M4** | 🟡 Next | **Next.js dashboard: auth, agents CRUD, run history viewer** |
+| M5 | ⏸ Designed, deferred | Multi-agent + persistent memory |
+| M6 | ⏸ Designed, deferred | Cron workflows + human-in-the-loop confirmation flow |
+| M7 | ⏸ Designed, deferred | Rate limits, injection guards, deploy configs |
+| M8 | 🟡 Planned | Eval suite — 20 canned scenarios, programmatic + LLM-judge grading |
+
+Each row corresponds to a commit milestone you can read about in
+[docs/PROGRESS.md](docs/PROGRESS.md) (plain English) and
+[docs/LEARNINGS.md](docs/LEARNINGS.md) (engineering decisions and gotchas).
+
+## Highlights — where to look
+
+If you have 5 minutes, these are the files that show the engineering most directly:
+
+- **[`apps/worker/src/run-agent-job.ts`](apps/worker/src/run-agent-job.ts)** —
+  the worker. Conditional-UPDATE CAS for idempotency (BullMQ retries can
+  never double-execute tool side-effects), Gmail vs console dispatch by
+  thread origin, per-thread rate-limit circuit breaker, allowlist pre-flight
+  before send.
+- **[`apps/api/src/routes/webhooks-gmail.ts`](apps/api/src/routes/webhooks-gmail.ts)** —
+  the inbound webhook. Raw-body capture via a route-scoped Fastify content
+  parser, HMAC signature verification via Composio's SDK, defensive Zod
+  parsing, mail-loop guards before any DB write, RFC822 Message-ID
+  synthesis so replays dedupe cleanly.
+- **[`packages/agent/src/loop.ts`](packages/agent/src/loop.ts)** — the Claude
+  tool-use loop itself. Hard caps on iterations + tool calls, a
+  `ToolExecutor` seam that lets the same loop power the worker, the CLI,
+  and (eventually) the M8 eval harness with mocked tools.
+- **[`docs/LEARNINGS.md`](docs/LEARNINGS.md)** — every non-obvious engineering
+  decision in plain English. Read this if you want to know *why* the code
+  looks the way it does.
 
 ## Repo layout
 

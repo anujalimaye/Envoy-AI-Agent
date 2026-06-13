@@ -2,6 +2,17 @@
 
 A Carly-style (usecarly.com) AI assistant platform. Users create AI "employees" they interact with **over email**. Each agent is an LLM (Claude) running a tool-calling loop against third-party integrations (calendar, CRM, Slack, etc.). This spec defines the MVP and the path beyond it.
 
+> **Note (2026-06-09):** The email transport layer pivoted from Resend →
+> Composio Gmail during M1b for cost/simplicity reasons (free, no domain
+> required). The §2 tech-stack table, the §3 architecture diagram, and the
+> §5.1 inbound flow below describe the original Resend design; the live
+> implementation uses Composio's `GMAIL_NEW_GMAIL_MESSAGE` trigger for
+> inbound and `GMAIL_REPLY_TO_THREAD` for outbound. References to
+> `RESEND_API_KEY` in §8 are likewise superseded by `COMPOSIO_WEBHOOK_SECRET`.
+> See `docs/PROGRESS.md` (M1b entry) and `docs/LEARNINGS.md` for the
+> rationale. The rest of the SPEC (agent loop, data model, milestones,
+> security model) is unchanged and remains the source of truth.
+
 ---
 
 ## 1. Goals & Non-Goals
