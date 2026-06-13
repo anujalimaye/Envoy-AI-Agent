@@ -6,8 +6,7 @@ and milestones are defined in docs/SPEC.md — read it before any non-trivial
 task. SPEC.md is the source of truth; do not invent requirements beyond it.
 
 ## Workflow rules
-0. Current phase: M0 — a single-file proof-of-concept in src/agent.ts.
-   No database, no email, no queue yet. Keep it minimal and readable.
+0. Current phase: M4 (dashboard) is next. M0–M3.5 + M1b are complete: monorepo, Postgres + Drizzle, BullMQ + Redis queue, async worker, real Composio Google Calendar tools, Gmail transport (inbound trigger + outbound REPLY_TO_THREAD). See docs/PROGRESS.md for the milestone-by-milestone history.
 1. Work on ONE milestone (SPEC.md §10) or one clearly-scoped task at a time.
 2. Before large changes, write the plan to PLAN.md and pause for approval if
    anything deviates from SPEC.md.
@@ -26,14 +25,14 @@ task. SPEC.md is the source of truth; do not invent requirements beyond it.
 ## Tech stack (do not deviate without asking)
 - TypeScript (Node 20+), pnpm workspaces + turbo monorepo (from M1 on)
 - Fastify API, BullMQ worker, Next.js dashboard
-- Drizzle ORM + PostgreSQL, Redis (BullMQ), Anthropic API, Composio, Resend
+- Drizzle ORM + PostgreSQL, Redis (BullMQ), Anthropic API, Composio (Calendar + Gmail toolkits)
 - Tests: Vitest. Lint: ESLint + strict TS. No `any` unless justified in a comment.
 - Model: claude-sonnet-4-5 for the agent (NOT opus) to keep costs low.
 
 ## Repo layout (from M1 onward)
-apps/api · apps/worker · apps/web · packages/db · packages/agent · packages/shared
-New code goes in the package it belongs to; shared types live in packages/shared.
-(During M0 there is just src/agent.ts and a package.json — no monorepo yet.)
+ apps/api · apps/worker · packages/db · packages/agent · packages/shared
+(apps/web arrives with M4.) New code goes in the package it belongs to;
+shared types live in packages/shared.
 
 ## Git worktree / parallel-session rules (IMPORTANT, applies from M3+)
 Multiple Claude Code instances may run in parallel, each in its own worktree.
@@ -56,12 +55,9 @@ Multiple Claude Code instances may run in parallel, each in its own worktree.
   branch, write the PROGRESS.md summary, and stop. Do not merge into main.
 
 ## Environment & secrets
-- All secrets via .env (gitignored). .env.example lists every required var.
-  M0 needs only: ANTHROPIC_API_KEY.
-  Later: COMPOSIO_API_KEY, RESEND_API_KEY, DATABASE_URL, REDIS_URL,
-  DB_PORT, REDIS_PORT, APP_BASE_URL.
-- In dev, NEVER send email to real third-party addresses. Use the owner's own
-  test address or Resend test mode.
+ - All secrets via .env (gitignored). .env.example is the source of truth
+   for every required var. Current set: ANTHROPIC_API_KEY, COMPOSIO_API_KEY, COMPOSIO_USER_ID, COMPOSIO_WEBHOOK_SECRET, ENVOY_GMAIL_ADDRESS,ENVOY_AGENT_SLUG,   REPLY_TO_ALLOWLIST, GMAIL_TOOLKIT_VERSION, DATABASE_URL,
+REDIS_URL, DB_PORT, REDIS_PORT.
 
 ## Code conventions
 - Zod schemas for all external inputs (webhooks, API bodies, env vars).
