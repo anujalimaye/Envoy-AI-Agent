@@ -10,7 +10,13 @@ See [docs/SPEC.md](docs/SPEC.md) for the design and
 written in plain English. Engineering decisions and gotchas live in
 [docs/LEARNINGS.md](docs/LEARNINGS.md).
 
-> _Demo GIF coming soon — a single email round-trip from user → agent → threaded reply._
+<img width="1412" height="820" alt="image" src="https://github.com/user-attachments/assets/4df17373-5f15-4812-a7e2-d9553ead411e" />
+<img width="1158" height="643" alt="image" src="https://github.com/user-attachments/assets/4dee9769-ebf4-4a33-88ae-d409ecc574c3" />
+<img width="1223" height="684" alt="image" src="https://github.com/user-attachments/assets/bc45bc94-f40f-4362-b4f9-07d15c50aea7" />
+<img width="623" height="637" alt="image" src="https://github.com/user-attachments/assets/8bf56000-70d0-4ef3-a87c-afe7e6822aab" />
+
+
+
 
 ## What this demonstrates
 
